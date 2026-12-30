@@ -1067,5 +1067,44 @@ footer {
     max-width: 750px;
   }
 }
+/* Quoted AI conversations */
+.prompt, .claude {
+  margin: 0 0 20px;
+  padding: 12px 18px;
+  border-left: 4px solid;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+.prompt {
+  background: #eaf2fb;
+  border-color: #4276b6;
+}
+
+.claude {
+  background: #fdf3e7;
+  border-color: #d97706;
+}
+
+.prompt::before, .claude::before {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.prompt::before {
+  content: "My prompt";
+  color: #2f5c94;
+}
+
+.claude::before {
+  content: "Claude";
+  color: #a85a00;
+}
+
+.prompt > :last-child, .claude > :last-child {
+  margin-bottom: 0;
+}
 
 /*# sourceMappingURL=style.css.map */
