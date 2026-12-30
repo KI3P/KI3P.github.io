@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Using AI in circuit design | Amateur Radio Homebrewing</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="Using AI in circuit design" />
+<meta name="author" content="KI3P" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="Introduction" />
+<meta property="og:description" content="Introduction" />
+<link rel="canonical" href="http://localhost:4000/2026/12/29/using_AI_in_radio_design.html" />
+<meta property="og:url" content="http://localhost:4000/2026/12/29/using_AI_in_radio_design.html" />
+<meta property="og:site_name" content="Amateur Radio Homebrewing" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-29T00:00:00-05:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Using AI in circuit design" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"KI3P"},"dateModified":"2026-12-29T00:00:00-05:00","datePublished":"2026-12-29T00:00:00-05:00","description":"Introduction","headline":"Using AI in circuit design","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/2026/12/29/using_AI_in_radio_design.html"},"url":"http://localhost:4000/2026/12/29/using_AI_in_radio_design.html"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="/assets/css/style.css?v=">
+    <script src="https://code.jquery.com/jquery-3.3.0.min.js" integrity="sha256-RTQy8VOmNlT6b2PIRur37p6JEBZUE7o8wPgMvu18MC4=" crossorigin="anonymous"></script>
+    <script src="/assets/js/main.js"></script>
+    <!--[if lt IE 9]>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv.min.js" integrity="sha256-3Jy/GbSLrg0o9y5Z5n1uw0qxZECH7C6OQpVBgNFYa0g=" crossorigin="anonymous"></script>
+    <![endif]-->
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+
+    
+
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+<!-- 
+ -->
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+
+      <header>
+        <h1>Using AI in circuit design</h1>
+        <p>A website devoted to homebrewing amateur radio equipment by KI3P</p>
+      </header>
+
+      <div id="banner">
+        <span id="logo"></span>
+
+	<a href="/"><strong>Home</strong></a>
+
+	
+          <a href="/2026/12/29/using_AI_in_radio_design.html"><strong>   |   Using AI in circuit design</strong></a>
+        
+          <a href="/2026/04/02/smd_switch_measurements.html"><strong>   |   Surface Mount RF Switch Measurements</strong></a>
+        
+          <a href="/2025/07/27/T41_power_calibration.html"><strong>   |   T41 V12 Power Calibration</strong></a>
+        
+          <a href="/2025/06/28/T41_power_characterization.html"><strong>   |   T41 V12 Power Characterization</strong></a>
+        
+          <a href="/2025/04/14/state_machines.html"><strong>   |   A better way to use state machines</strong></a>
+        
+          <a href="/2025/02/15/t41_bpf_winding.html"><strong>   |   T41 Bandpass Filter Winding</strong></a>
+        
+          <a href="/2024/12/09/t41_calibration.html"><strong>   |   T41 V12 Calibration</strong></a>
+        
+          <a href="/2024/01/16/so_how_does_a_qsd_work_anyway.html"><strong>   |   So how does a QSD work anyway?</strong></a>
+        
+          <a href="/2023/12/23/vswr_and_power_meter.html"><strong>   |   VSWR and Power Meter</strong></a>
+        
+
+      </div><!-- end banner -->
+
+    <div class="wrapper">
+      <nav>
+        <ul></ul>
+      </nav>
+      <section>
+        <h1 id="introduction">Introduction</h1>
+
+<p>This post captures the ways in which I’ve used AI, specifically Claude Code running the Opus 5.6 model, to assist in the design of a new radio board. This isn’t a definitive guide to a superior technique, just my notes on how I did it. I’ve given you my prompts verbatim, but have trimmed down Claude’s responses to the gist.</p>
+
+<h1 id="background">Background</h1>
+
+<p>A few years ago I redrew the schematics for the <a href="https://github.com/DRWJSCHMIDT/T41/tree/main/T41_V012_Files">T41 V12 HF radio</a> in KiCad, and then did the PCB layout too. This was my first major project in KiCad. In the years since I’ve learned a lot more about the principles of signal integrity and have been itching to re-do part of the board design to reduce its susceptibility to energy from the digital signal lines leaking into the analog circuity, which results in self-generated noise. While I’m at it, I want to include onboard capabilities to aid in troubleshooting and board bring-up.</p>
+
+<p>So, I decided to combine the main board and RF board of the T41 on a single PCB. I started by copying the individual board schematics onto a single schematic, rewired it, then brought the audio hat chips onto the same PCB to save on peripherals. This post isn’t about those design decisions – it’s about how I used AI to speed up some of the more tedious parts of electronics design.</p>
+
+<h1 id="ai-as-a-design-assistant">AI as a design assistant</h1>
+
+<h2 id="should-i-change-relays">Should I change relays?</h2>
+
+<p>The prior design for the RF board used solid state switches. I was contemplating changing to mechanical relays and asked Claude for its opinion. The point here is not to do everything the AI says, but to check your assumptions and see if there is a consideration you missed. Think of the AI as a skilled, but not always correct, highly technical colleague that you can bounce ideas off. I opened Claude Code in the KiCad project’s folder and gave it this prompt:</p>
+
+<div class="prompt">
+  <p>I want to think through a possible design decision with you for the V12 mini main board. The question is whether to stick with solid-state switches or change to mechanical relays. I have characterized a number of switches in the past, results here: https://www.ki3p.me/2026/04/02/smd_switch_measurements.html, and am trying to decide whether to stick with the current solid state switch, change to a different solid-state switch, or to a mechanical small signal relay (HFD4/12). What are the tradeoffs to consider? Bear in mind that the power levels coming out of this board are modest – roughly 0 dBm.</p>
+</div>
+
+<p>Claude launched some subagents to read the URL I provided and analyze the schematic. It exported a netlist from the schematic, then traced the nets around the RF switches to understand what they were used for. It found the datasheet for the Hongfa signal relay I mentioned. It then churned on this information and gave me its recommendation to stick with the TPE4259-63 relay. Its reasoning was sound and largely covered the same considerations I’d thought of. It did raise one potential issue with a mechanical relay that I hadn’t thought of:</p>
+
+<div class="claude">
+  <ul>
+    <li><strong>Dry contacts:</strong> the 100 nF blocking caps mean no DC wetting current. A calibration relay could sit unused for months and then develop erratic contact resistance.</li>
+  </ul>
+</div>
+
+<h2 id="can-i-consolidate-parts">Can I consolidate parts?</h2>
+
+<p>As I designed the new schematic I saw a potential opportunity to reduce the number of components by combining the functions of two audio codec chips. I could certainly wire up the board this way, but I wondered whether there would be any gotchas. I decided to ask Claude if it could identify any issues before poring over the datasheet myself:</p>
+
+<div class="prompt">
+  <p>One change I might want to make would be to use the SGTL5000XNLA3 as the sole audio – digital chip on the board. When in transmit mode, I will need to be able to read from the mic input (pin 10) and the RX_I and RX_Q inputs (pins 8 and 9), and write to the transmit output (pins 6 and 7) in a single loop of the microprocessor code. Is the chip capable of supporting this?</p>
+</div>
+
+<p>It read schematics and datasheets and gave me its verdict:</p>
+
+<div class="claude">
+  <p><strong>No. The SGTL5000 can’t digitize the mic and RX I/Q at the same time.</strong> It has a single stereo ADC, and a selector (<code class="language-plaintext highlighter-rouge">SELECT_ADC</code> in <code class="language-plaintext highlighter-rouge">CHIP_ANA_CTRL</code>) feeds it from <strong>either</strong> the mic <strong>or</strong> the line inputs. You need three simultaneous input channels, and it has two.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Combination</th>
+        <th>Possible?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Mic in + TX I/Q out</td>
+        <td>Yes, normal SSB transmit</td>
+      </tr>
+      <tr>
+        <td>RX I/Q in + TX I/Q out</td>
+        <td>Yes, e.g. calibration with a software test tone</td>
+      </tr>
+      <tr>
+        <td>RX I/Q in + headphone audio out</td>
+        <td>Yes, normal receive</td>
+      </tr>
+      <tr>
+        <td>Mic + RX I/Q in + TX I/Q out</td>
+        <td><strong>No</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Switching the selector within the loop isn’t a workaround. You’d get gaps in both streams, plus settling transients at every switch.</p>
+</div>
+
+<p>To be fair to the human, I would (hopefully) have found that issue when I read the datasheet. That last mode – Mic + RX I/Q in + TX I/Q out – is something I want, because it allows you to display your own RF spectrum while transmitting in SSB mode. On to the next question:</p>
+
+<div class="prompt">
+  <p>Next question: can I use the SGTL5000 as the audio output during receive mode and get rid of the PCM5102?</p>
+</div>
+
+<p>This time Claude responded immediately without any further tool calls because it had already ingested the information it needed in the prior step. It even have me some recommendations for how to adjust the circuit design:</p>
+
+<div class="claude">
+  <p><strong>Yes.</strong> The SGTL5000’s DAC is idle during receive, so it can drive the audio jack while the PCM1808 digitizes RX I/Q. The path already exists on your schematic: HP_L/HP_R → C109/C108 → JP6/JP5 → <code class="language-plaintext highlighter-rouge">J6</code>.</p>
+
+  <h4 id="hardware-changes">Hardware changes</h4>
+  <ul>
+    <li><strong>Remove:</strong> U4 (PCM5102), its support parts, and its output network (R2/R3, C23/C24, C27/C28). This also frees Teensy pin 32.</li>
+    <li><strong>Replace JP5/JP6</strong> with direct connections, unless you want to keep them for testing.</li>
+    <li><strong>Increase C108/C109 if you’ll drive headphones directly.</strong> With 10 µF into 32 Ω, the low-frequency cutoff is about 500 Hz, which will sound thin:</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Coupling cap</th>
+        <th>Cutoff into 32 Ω</th>
+        <th>Cutoff into 10 kΩ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>10 µF (current)</td>
+        <td>~500 Hz</td>
+        <td>~1.6 Hz</td>
+      </tr>
+      <tr>
+        <td>100 µF</td>
+        <td>~50 Hz</td>
+        <td>&lt;1 Hz</td>
+      </tr>
+      <tr>
+        <td>220 µF</td>
+        <td>~23 Hz</td>
+        <td>&lt;1 Hz</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>I’d use <strong>100 µF</strong>, which is plenty for communications audio. If <code class="language-plaintext highlighter-rouge">J6</code> only ever feeds an external amplifier or powered speakers, 10 µF is fine. Leave <code class="language-plaintext highlighter-rouge">HP_VGND</code> unconnected, as it is now, because the outputs are AC-coupled to a grounded jack.</p>
+</div>
+
+<p>It gave me some other tradeoffs that I’ll elide for clarity.</p>
+
+<h2 id="is-a-circuit-block-needed">Is a circuit block needed?</h2>
+
+<p>Another example as I read datasheets and examined the schematic:</p>
+
+<div class="prompt">
+  <p>Here’s a question I’m mulling over. U21 forms a 200 kHz low-pass filter immediately before U5. Is this actually necessary? Doesn’t the PCM1808 include its own built-in antialiasing filters? Will it make a difference if there are strong out-of-band signals present?</p>
+</div>
+
+<p>It again analyzed the schematic and read datasheets:</p>
+
+<div class="claude">
+  <p><strong>You probably don’t need it as an active filter.</strong> The PCM1808 has its own antialiasing, and U21 adds little where strong nearby signals would be. I’d remove U21 and use a simple RC filter in its place.</p>
+</div>
+
+<p>It gave a longer and well-reasoned explanation for this recommendation. The point of showing you this example is that it can play the role of an expert guide as well as an assistant. I kept the PCM1808 on the first board revision, but added wiring so that I can test the performance with and without it and validate this recommendation experimentally.</p>
+
+<h2 id="marking-up-the-schematic">Marking up the schematic</h2>
+
+<p>I included a lot of test points on the schematic to aid in board bring-up and troubleshooting. To make it even more useful, I got Claude to add a table to the schematic with the expected signals for each test point:</p>
+
+<div class="prompt">
+  <p>Label each of the test points with a short name. Then, create a table on the schematic that lists what to expect at each test point.</p>
+</div>
+
+<h1 id="ai-as-a-schematic-reviewer">AI as a schematic reviewer</h1>
+
+<p>If you’ve designed a large schematic you’ll recognize this feeling: you’ve spent hours poring over individual sections, checking and re-checking, making sure nets are correctly labelled, checking sub-circuits for mistakes, zooming out and in again until you’re dizzy. You ask yourself – have I made a mistake or, rather, where are the mistakes that I have inevitably made? Here’s the full schematic for the new board to give you a sense of the scale of it.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/combined_main_and_rf_board_full_schematic.png" alt="The full schematic" /></p>
+
+<p>At this point it’s best to take a break and have another look in the morning with fresh eyes. Or, better yet, ask a friend or colleague to do some peer review. It turns out that Claude Code is pretty good at this too. Since I was particularly concerned about digital noise leaking into the analog circuitry, I asked it to review the schematic for potential areas of concern:</p>
+
+<div class="prompt">
+  <p>Take a look at the resistors I’ve added to the digital lines – physical proximity on the schematic implies physical proximity on the PCB. Look at all the digital signals and make sure I’m not leaving any lines that might ring and radiate</p>
+</div>
+
+<p>It found a few areas I’d missed, as well as a few other mistakes I’d made and some yet-to-be-completed areas of the schematic:</p>
+
+<div class="claude">
+  <p><strong>Your I2S resistors are in good positions, but the display SPI bus and the other off-board lines are still unprotected.</strong> I also found some wiring errors that matter more than the radiation.</p>
+
+  <h4 id="fix-these-first">Fix these first</h4>
+  <ol>
+    <li><strong>U7’s CAL polarity is reversed.</strong> <code class="language-plaintext highlighter-rouge">Cal</code> now goes to pin 4, so CAL = 1 selects TX RF Out and CAL = 0 selects the calibration loop. That’s the opposite of your note and the firmware (<code class="language-plaintext highlighter-rouge">H=CAL</code>). <strong>Swap the nets on U7 pins 1 and 3</strong>, so firmware stays the same and the default is normal operation.</li>
+    <li><strong>The U21 bypass jumpers swap I and Q.</strong> JP11 connects <code class="language-plaintext highlighter-rouge">I bypass</code> to <code class="language-plaintext highlighter-rouge">RX Q</code>, and JP12 connects <code class="language-plaintext highlighter-rouge">Q bypass</code> to <code class="language-plaintext highlighter-rouge">RX I</code>. Bypassing would invert the sidebands. When you do bypass, also remove R74/R75 to disconnect U21’s outputs.</li>
+    <li><strong>The PE4312 attenuator (U22) isn’t controlled yet.</strong> <code class="language-plaintext highlighter-rouge">TC0.5</code> to <code class="language-plaintext highlighter-rouge">TC16</code> connect to nothing else, so its inputs float. Both MCP23017s are full, but the Teensy has enough spare pins.</li>
+    <li><strong>C73 (0.1 µF) sits directly on U25’s output.</strong> The gate has to charge it on every T/R change, causing current spikes and slow edges. Remove it, or put about 1 kΩ between U25 and C73.</li>
+    <li><strong><code class="language-plaintext highlighter-rouge">SCL1</code>/<code class="language-plaintext highlighter-rouge">SDA1</code> have no pull-ups on the schematic.</strong> Add 2.2-4.7 kΩ to 3.3 V on each.</li>
+  </ol>
+</div>
+
+<p>We went through this loop a few more times, finding and fixing errors and potential sources of digital noise. I wanted to annotate the schematic with some of the changes I’d made so it would be clear to the reader why I’d added components. Rather than do this laborious task myself I asked Claude to:</p>
+
+<div class="prompt">
+  <p>I have made all these changes. Add a text box to the schematic near all the components I added with a very short explanation for the purpose of it, then let me know so I can check the placement</p>
+</div>
+
+<p>It did a great job placing the text boxes without obstructing any components – it rendered the schematic and looked at it, correcting any mistakes it made. I didn’t have to correct any of the placements.</p>
+
+<h1 id="part-selection">Part Selection</h1>
+
+<p>An important, if tedious, part of circuit design is part selection. You need to find specific part numbers for each of the components in the circuit, making sure that they have the correct footprint and electrical properties.</p>
+
+<p>I like to annotate each part with its part number at a variety of different distributors: DigiKey, Mouser, and LCSC. This makes the job three times as tedious. Fortunately, AI can do this too.</p>
+
+<h2 id="setting-up-automated-catalog-calls">Setting up automated catalog calls</h2>
+
+<p>Mouser and DigiKey have APIs for automated access to their parts catalogs – they rightfully don’t want AI agents to be scraping their web interface to access this data. There is an MCP server called <a href="https://github.com/JPMarhefka/partuno">partuno</a> that translates their APIs into calls that AI agents can understand. I asked Claude to help me get this set up:</p>
+
+<div class="prompt">
+  <p>Can you use something like https://github.com/JPMarhefka/partuno for Mouser and Digikey part selection?</p>
+</div>
+
+<p>It replied with instructions on how to create free API keys at DigiKey and Mouser and set up partuno:</p>
+
+<div class="claude">
+  <p><strong>Yes, that’s a better route than web searching.</strong> Partuno uses DigiKey’s and Mouser’s official APIs, so it would return real part numbers and live stock. I’ve read its documentation and checked which sites it contacts, but haven’t installed or run it. My quick check found it only calls those two APIs.</p>
+
+  <p><strong>It needs your own free API keys.</strong> With those, I’d suggest a small read-only script that calls the same APIs directly. It can check all 88 or so parts in one run, without adding Partuno’s cart and order-history features or restarting this session. If you’d rather have Partuno for future projects, the same keys work with it.</p>
+
+  <h4 id="getting-the-keys">Getting the keys</h4>
+  <ol>
+    <li><strong>Mouser:</strong> request a <strong>Search API</strong> key from the API section of your Mouser account.</li>
+    <li><strong>DigiKey:</strong> at developer.digikey.com, create a <strong>production</strong> app with <strong>Product Information V4</strong> enabled. You need its client ID and secret.</li>
+    <li><strong>Save them</strong> in <code class="language-plaintext highlighter-rouge">~/.config/partuno.env</code>, using a text editor:</li>
+  </ol>
+
+  <p>…</p>
+</div>
+
+<h2 id="selecting-the-parts">Selecting the parts</h2>
+
+<p>Once the automated access to the parts catalogs was complete, I set it to work selecting parts:</p>
+
+<div class="prompt">
+  <p>Now I want you to work on part selection. I would like each part to carry three part number fields: the mouser part number, the digikey part number, and the LCSC part number. Select parts and fill out these fields. Pick parts that are readily available. For LCSC, select parts that are in JLCPCB’s basic and promotional extended catalogs. Surface any uncertainties to me.</p>
+</div>
+
+<p>After some time, it presented its results to me, pointing out some parts that were hard to find:</p>
+
+<div class="claude">
+  <p>The part numbers are now in the schematic: <strong>all 379 parts you’d buy have Mouser and DigiKey numbers, and 376 have LCSC numbers</strong>. The other 18 are mounting holes, jumpers and bare pads.</p>
+
+  <p>I looked up every Mouser and DigiKey number again through their APIs, and each matches the intended part. The netlist and rule-check results are unchanged. The LCSC numbers and stock come from a third-party mirror of JLCPCB’s catalog, so check them in JLCPCB’s BOM tool before ordering.</p>
+
+  <p>The fields are <code class="language-plaintext highlighter-rouge">Mouser Part Number</code>, <code class="language-plaintext highlighter-rouge">DigiKey Part Number</code> and <code class="language-plaintext highlighter-rouge">LCSC</code>. I kept the name <code class="language-plaintext highlighter-rouge">LCSC</code> because it was already in use.</p>
+
+  <h4 id="hard-to-buy">Hard to buy</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Part</th>
+        <th>Mouser</th>
+        <th>DigiKey</th>
+        <th>LCSC</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>U30</strong> AP7381-33SA-7</td>
+        <td>0</td>
+        <td>0</td>
+        <td>not listed</td>
+      </tr>
+      <tr>
+        <td><strong>TR1</strong> ADT2-1T+</td>
+        <td>0</td>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><strong>U7, U17</strong> PE4259</td>
+        <td>0</td>
+        <td>0</td>
+        <td>17,501</td>
+      </tr>
+      <tr>
+        <td><strong>U4</strong> PCM5102A</td>
+        <td>1,951</td>
+        <td>969</td>
+        <td><strong>2</strong></td>
+      </tr>
+      <tr>
+        <td><strong>U14</strong> MAR-3SM+</td>
+        <td>1,011</td>
+        <td>1,000</td>
+        <td>22</td>
+      </tr>
+      <tr>
+        <td><strong>U10</strong> PSA-8A+</td>
+        <td>2,903</td>
+        <td>2,523</td>
+        <td>not listed</td>
+      </tr>
+      <tr>
+        <td><strong>U3</strong> Teensy 4.1</td>
+        <td>0</td>
+        <td>4,988</td>
+        <td>not listed</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>…</p>
+</div>
+
+<p>We worked through these hard-to-find buy, finding alternative parts or footprints and updating the schematic as needed.</p>
+
+<p>Not all capacitors are made equal. Voltage derating and temperature-sensitive capacitance are just a few of the real-world effects that can disturb the proper behavior of a circuit. I used Claude to check its part choice to find mis-selected parts:</p>
+
+<div class="prompt">
+  <p>Check the capacitor sizes one more time: check for DC voltage derating, make sure that decoupling capacitors are of the appropriate size and characteristic, and make sure that capacitors that are inline in phase-sensitive RF circuits are C0G / N0G. Make sure that the resistors in the amplifiers (and other relevant parts of the RF circuit) are thin film for good noise characteristics.</p>
+</div>
+
+<p>Another consideration is the BOM count. In automated assembly each new part carries a setup fee, though JLCPCB doesn’t charge a setup fee for its basic parts list. In many cases, the value of a resistor or capacitor can be changed without substantially changing its effect on the circuit:</p>
+
+<div class="prompt">
+  <p>I want us to take a look at the resistor and capacitor values. Can we reduce the BOM count by using more values in common?</p>
+</div>
+
+<p>Claude was able to reduce the part count by about 1/3. It used SPICE simulations to check the effect of the changes:</p>
+
+<div class="claude">
+  <p><strong>Yes. The board uses 60 different resistors, capacitors, inductors and beads, and I’d cut that to 47 with almost no effect on how it works.</strong> Three further swaps get it to 44. I haven’t changed anything yet, and you have the schematic open in KiCad.</p>
+
+  <p>…</p>
+</div>
+
+<h2 id="footprint-checking">Footprint checking</h2>
+
+<p>A mistake I’ve made more than once is ordering a part with the wrong footprint, or selecting the wrong footprint in KiCad. Checking the footprints is another tedious role that involves downloading datasheets, interpreting part number hieroglyphics, and cross-checking them against KiCad’s footprint library. Tedious job = opportunity for AI!</p>
+
+<div class="prompt">
+  <p>Check the assigned footprints in the schematic against the part numbers to make sure we’re ordering parts that match the footprints</p>
+</div>
+
+<p>Claude downloaded datasheets for all the semiconductors and unsimple-passives and used the APIs for the simple passives (capacitors and resistors) to check the footprints.</p>
+
+<div class="claude">
+  <p><strong>All the parts match their footprints except the two audio jacks, J6 and J7, which are a tight fit.</strong> I also found that J7’s microphone wiring is reversed. I haven’t changed anything yet.</p>
+
+  <p>…</p>
+
+  <h4 id="not-fully-confirmed">Not fully confirmed</h4>
+  <p>For these I only had the supplier’s package description, not a drawing:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Part</th>
+        <th>What to check</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Q3</strong>, LCSC C42412325</td>
+        <td>Listed as “PDFN 3x3”, while your footprint is for a 3.3 mm package. They’re often the same thing, but check its drawing.</td>
+      </tr>
+      <tr>
+        <td><strong>L1, L2, L19</strong>, Mouser/DigiKey 74438356022</td>
+        <td>The body size fits, but I couldn’t get Würth’s pad drawing. The LCSC part is the one the footprint was made for.</td>
+      </tr>
+      <tr>
+        <td><strong>J8</strong>, LCSC C474952</td>
+        <td>The 5.08 mm spacing matches, but I couldn’t check its pin thickness against the 1.3 mm holes.</td>
+      </tr>
+      <tr>
+        <td><strong>Y2</strong>, LCSC C7473025</td>
+        <td>It’s the right package family, but I haven’t seen its drawing.</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+
+<h1 id="performing-spice-simulations">Performing SPICE simulations</h1>
+
+<p>A great way to confirm that there are no simple mistakes in your schematic is to perform a SPICE simulation. KiCad includes the ability to do these sorts of simulations, but they can take some time to set up and configure correctly. Claude turns out to be pretty good at doing this:</p>
+
+<div class="prompt">
+  <p>Before I do layout, I want you to simulate the board to make sure that there are no hidden surprises. You can divide the board up into sections and simulate them individually if needed.</p>
+</div>
+
+<p>Claude checked to see what SPICE simulators I had installed on my machine (answer: ngspice), then exported a netlist from the schematic and set up a number of simulations of portions of the schematic based off the netlist.</p>
+
+<div class="claude">
+  <p>I found no wiring fault that would stop you starting layout. The simulations turned up one part swap to make first, on the transmit op-amps, and one hazard to handle at assembly. I ran each section in ngspice using the schematic you saved at 11:53, and changed nothing in the project.</p>
+
+  <h4 id="worth-acting-on">Worth acting on</h4>
+
+  <p><strong>1. The transmit op-amps (U8, U9) clip early.</strong> This probably affects the older T41 boards too, since they use the same op-amp and bias.</p>
+  <ul>
+    <li>An MC33078 on 5 V, biased at 1.67 V and driving the mixer, clips at about <strong>0.65 V peak</strong> from the codec. A part that only meets its guaranteed swing could clip below 0.4 V.</li>
+    <li>Phoenix sets <code class="language-plaintext highlighter-rouge">lineOutLevel(13)</code>, which is about 1.58 V peak at full scale. Clipping therefore starts at about 40% of the digital range.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Codec peak level</th>
+        <th>MC33078 distortion</th>
+        <th>OPA2210 distortion</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>0.6 V</td>
+        <td>none</td>
+        <td>none</td>
+      </tr>
+      <tr>
+        <td>0.8 V</td>
+        <td>9%</td>
+        <td>none</td>
+      </tr>
+      <tr>
+        <td>1.0 V</td>
+        <td>16%</td>
+        <td>none</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>Fix:</strong> use the OPA2210 for U8 and U9. It has the same footprint and pinout, so layout isn’t affected. It raises the clean mixer output from about 3 to 7 dBm. An LCSC build would need a real OPA2210, not C7299, which is the MC33078.</li>
+  </ul>
+
+  <p><strong>2. Cut the Teensy’s USB power trace before the first USB connection.</strong> The T41 main board manual already says to, but your new 5 V switching supply raises the stakes.</p>
+  <ul>
+    <li>With the trace intact, USB feeds the 5 V rail, and the supply can run backwards into the 12 V rail.</li>
+    <li>In my simplified model, USB at 5.1–5.2 V with a light load pushed the 12 V rail past <strong>18 V in 12–42 ms</strong>. That is the absolute maximum for U26 and U27.</li>
+  </ul>
+</div>
+
+<p>I incorporated some of these changes and ignored others that I know from experimentation are not needed.</p>
+
+<h2 id="comparing-receiver-sensitivities">Comparing receiver sensitivities</h2>
+
+<p>The T41 receiver is designed to have exceptional sensitivity. I was curious about how it compares to other receiver sensitivities. Doing this properly should include building actual circuits; I might follow-up on this at a later time. Treat these results as preliminary until verified with closer examination and real-world test results.</p>
+
+<p>I asked Claude to compare the sensitivities of different receiver architectures through simulation:</p>
+
+<div class="prompt">
+  <p>The pdf in this document describes Lentz’s modifications on the standard Tayloe receiver. I would like you to set up a KiCad project that contains a standard Tayloe receiver, the receiver implemented in the T41 V12 hardware, and the Lentz receiver – I want the project to contain canonical schematics for each receiver design, then I want to simulate the sensitivity of each design.</p>
+</div>
+
+<p>After some time it had a result that contradicted Lentz’s findings for the sensitivity of a generic Tayloe receiver. To emphasize – I have not checked the AI’s work and it may well be wrong, so treat this as a suspect result. I asked it to explain why:</p>
+
+<div class="prompt">
+  <p>why do your results disagree so much with Lentz’s figure 2? It shows that the Lentz with Gain and Phase Alignment is substantially more sensitive than the Generic Tayloe.</p>
+</div>
+
+<p>This was the reply, which concludes with the suggestion to use real-world test results to validate the findings:</p>
+
+<div class="claude">
+  <p>Mostly because his “Generic Tayloe” and my “Standard Tayloe” are different circuits. The gap doesn’t come from the Lentz side, where we roughly agree.</p>
+
+  <p>His generic Tayloe is undocumented. He says it is “for general reference only”, from “an earlier experiment of mine”, without his modifications or the INA849. He gives no schematic, op-amp, gain or clock details, so I couldn’t model it. I modelled the final circuit from Tayloe’s paper, with a very quiet LT1115 preamp.</p>
+
+  <p>His numbers look like a poorly performing build, not a limit of the architecture:</p>
+  <ul>
+    <li>His curve is about −123 dBm at 3.5 MHz and −108 dBm at 28 MHz. That implies a noise figure of roughly 24 to 39 dB.</li>
+    <li>Tayloe’s own table predicts about −129 dBm in 500 Hz even with a noisy 9 nV/√Hz preamp. My model with a 5 nV op-amp gave about −138 dBm.</li>
+    <li>Preamp noise alone should be nearly flat with frequency, but his curve worsens by 15 dB. That suggests an RF or clock problem. He also reports DC offsets above 14 MHz and image rejection falling to about 25 dB. The actual cause is a guess on my part.</li>
+  </ul>
+
+  <p>So Fig. 2 shows that his final receiver beat his early Tayloe. It doesn’t show that the design beats a well-built one.</p>
+
+  <p>…</p>
+
+  <p>My Tayloe result could still be wrong. The ngspice check confirms my maths, not that the models match real hardware. The models leave out clock jitter, charge injection, layout and 1/f noise, so a real Tayloe would probably be worse than my 0.013 µV. I’d trust the direction more than the full 11–12 dB.</p>
+
+  <p>The best test is on your bench: measure your T41 V012.8’s MDS at 7 and 28 MHz with his 3 dB method. I predict about −141 dBm at both, with 0 dB attenuation and nothing ahead of the RF board. If it’s much worse, or falls off at 28 MHz, my models are missing something that may also explain his curve.</p>
+</div>
+
+<p>I may do that as an experiment in the future.</p>
+
+<p>Additional sensitivity is only useful if it reduces the noise level to your ears. At some point the noise budget of the receiver is dominated by antenna noise rather than receiver noise – atmospheric noise (mostly lightning, I think) in the lower HF bands, and radio emissions from the milky way galaxy at the higher HF bands. I asked it to produce a sensitivity plot with its findings and overlay the noise curves:</p>
+
+<div class="prompt">
+  <p>Overlay the atmospheric noise levels from ITU P.372 (R-REC-P.372-18-202609-I!!PDF-E.pdf) on the sensitivity plot. Add the galactic and quiet rural noise curves too.</p>
+</div>
+
+<p><img src="/assets/images/ai_for_circuit_work/sensitivity_dBm.png" alt="The full schematic" /></p>
+
+<h3 id="checking-for-t41-improvements">Checking for T41 improvements</h3>
+
+<p>The previous section was instructive, but doesn’t do anything to improve the sensitivity of the T41 receiver design. So I asked Claude whether it could find any areas for improvement:</p>
+
+<div class="prompt">
+  <p>Check the design of the T41 V12.8 receiver circuit. Are all the values for components sensible? Is it wired correctly?</p>
+</div>
+
+<p>It found no wiring errors, but did find a potential area for improvement to the image rejection. I implemented this change and will test it in the new board revision.</p>
+
+<div class="claude">
+  <p>Worth improving</p>
+
+  <ul>
+    <li>Unbalanced detector amplifier: the − input has 100 Ω/2 kΩ, but the + input has 100 Ω and an effective 5 kΩ (R7‖R9, R21‖R23). Changing those four resistors to 3.92 kΩ raises simulated image rejection from 44 to about 75 dB before software correction. Real parts will do worse because of tolerances.</li>
+    <li>High gain: it is about 62 dB per channel, so I estimate clipping near −46 dBm (about S9+27 dB) with the attenuator at 0 dB. Use the attenuator on busy bands.</li>
+    <li>L4 (1.5 µH) is small for 80 m: it costs about 1.7 dB of gain at 3.5 MHz, but almost no sensitivity. 10 µH would fix it.</li>
+  </ul>
+</div>
+
+<h1 id="pcb-layout">PCB Layout</h1>
+
+<p>PCB layout is a critical part of electronic design. The placement of components and routing of traces makes an enormous difference to the performance of a circuit. I wanted to see (1) whether AI was capable of performing PCB layout and (2) how well it compared to my non-expert layout from a performance and usability perspective.</p>
+
+<h2 id="fully-automated-layout">Fully-automated layout</h2>
+
+<p>Can Claude lay out the board? Let’s see!</p>
+
+<div class="prompt">
+  <p>I want you to attempt a board layout. I want to use the JLC04161H-7628 Stackup from JLCPCB. Create a new branch and perform the layout in that branch.</p>
+</div>
+
+<p>Sure enough, 42 minutes later it had a complete layout. It’s fair to say that I do not like the layout – it is too crowded, with the purpose of different sections being difficult to discern visually.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/layout_clanker.png" alt="Claude's layout" /></p>
+
+<p>It was interesting to see how Claude did the job – it did the layout almost entirely with code it wrote for the job. It scripted a placer and an autorouter, generated the KiCad board through KiCad’s Python API, and kept fixing and rerunning until the DRC passed. I expected it to use existing autorouter software, but it seemed to decide that writing its own was a better idea. Here were the steps it took, along with the custom programs it wrote to perform each step:</p>
+
+<ol>
+  <li>Sizing: it looked at the old board and measured about 7,700 mm² of parts. It got some feedback from me and I chose a 150 × 100 mm, single-sided board.</li>
+  <li>Base board (build.py): it built a new board from the schematic netlist.</li>
+  <li>Floorplan (plan.py): Claude’s engineering judgement went in here:
+    <ul>
+      <li>Connectors, mounting holes, the Teensy and the core parts of both buck converters got fixed coordinates.</li>
+      <li>Most ICs got a small window to move in, and other parts were assigned to regions such as audio, RX, TX and clock.</li>
+      <li>RF nets were weighted heavily, and decoupling caps were pulled towards their chip pins.</li>
+    </ul>
+  </li>
+  <li>Placement (sa.cpp): simulated annealing minimised weighted wire length and overlaps, using many random seeds in parallel.</li>
+  <li>Routing (prep.py, route.cpp): a negotiated-congestion (PathFinder-style) router worked on a 0.1 mm grid. Nets could overlap at first, then conflicts cost more each pass until none remained. RF nets had a very high via cost, which kept them on the top layer.</li>
+  <li>Board generation (final.py): this added tracks, planes and pours, about 480 ground stitching vias, the outline, silkscreen labels and the stackup.</li>
+  <li>DRC loop: the first full boards had about 630–665 violations. It fixed the causes in the scripts and regenerated the board.</li>
+  <li>Review after DRC passed: it checked renders, trace lengths and decoupling distances. It then moved the audio jacks to the edge, tightened the decoupling, and reserved unbroken ground around the converters.</li>
+</ol>
+
+<h2 id="human-layout">Human layout</h2>
+
+<p>I then went back to the pre-layout commit in the git repository and performed a layout by hand. This took me a lot longer than 42 minutes – I estimate roughly 10 hours, though I didn’t keep close track.</p>
+
+<p>I obviously prefer my layout as I took good care to make it easy to find different sections of the board to aid in troubleshooting.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/layout_KI3P.png" alt="My layout" /></p>
+
+<p>That said, I did find Claude helpful at several points. One way I used it was to repeat a layout pattern. I laid out a pattern for the SMPS based on the manufacturer’s recommended layout and asked Claude to replicate it on the other, almost-identical circuit:</p>
+
+<div class="prompt">
+  <p>I have laid out the components for the 5V buck circuit. Look at the relative placement of the components on the PCB, and repeat this pattern for the 3.3V buck circuit, placing it below the 5V buck circuit on the PCB. Back up the file before making this change. Only move the components and their labels for the 3.3V regulator</p>
+</div>
+
+<p>Later, I got it to help me resolve some DRC errors:</p>
+
+<div class="prompt">
+  <p>Let’s resolve some of the DRC errors. Run the DRC and help me understand the errors that are due to the SMA connectors at the edge of the board (J9 and J10)</p>
+</div>
+
+<p>Finally, when I thought I was complete, with a mushy brain and bleary eyes, I asked it to do a layout review to spot anything I’d missed, of which there are guaranteed to be several things:</p>
+
+<div class="prompt">
+  <p>do a layout review before I order boards</p>
+</div>
+
+<p>It found several things it thought I needed to fix:</p>
+
+<div class="claude">
+  <p><strong>Don’t order yet: the clock generator (Y3) needs a better ground connection.</strong> One other fix is well worth making, and the rest is optional. I haven’t changed anything.</p>
+
+  <h4 id="must-fix">Must fix</h4>
+  <p><strong>Y3 (Si5351) has no ground vias.</strong> Its centre pad is its only ground pin, and that pad reaches ground only through slivers of copper under 0.25 mm wide between its corner pins. This chip makes every mixer clock, so a poor ground could add noise and spurs.</p>
+  <ul>
+    <li><strong>Fix:</strong> put 4–5 GND vias (your usual 0.5/0.3 mm) in the centre pad, as you did for U15.</li>
+    <li>Do the same for the attenuators <strong>U22 and U35</strong>. They have other ground pins, so they’re less urgent.</li>
+  </ul>
+
+  <h4 id="strongly-recommended">Strongly recommended</h4>
+  <p><strong>Ground pins on the through-hole parts will be very hard to solder by hand.</strong> The GND fill connects solidly to them on three layers, which draws the heat away. This affects U3 (Teensy), J5, J6, J7, J8, J11–J13 and the SMA connectors.</p>
+  <ul>
+    <li><strong>Fix:</strong> in the board-wide GND zone, set pad connections to <strong>“Thermal reliefs for PTH”</strong>, then press <strong>B</strong>. Do the same for the +3V3 zone on layer 3, for J11. Surface-mount pads stay solid.</li>
+  </ul>
+</div>
+
+<p>It also found decoupling capacitors that were placed too far from their chip and a length discrepancy in the 0 and 90 degree clock paths for the transmit circuit.</p>
+
+<p>I don’t think that the missing ground vias for Y3 were as serious an issue as it suggested – there were ground vias in each corner of the chip just outside the footprint. Nevertheless, it can’t hurt so I added them.</p>
+
+<h2 id="comparing-the-layouts">Comparing the layouts</h2>
+
+<p>Visually, I prefer my layout. But does it offer a performance improvement? My goal for this whole project was to reduce the amount of digital noise leakage into the analog circuity. One way to evaluate this is through electromagnetic simulations. <a href="https://www.openems.de/">openEMS</a> is a free and open electromagnetic field solver. The process of taking a KiCad PCB and preparing a simulation of it is tricky, but fortunately Claude can take care of all the details.</p>
+
+<p>First I had Claude write a skill for doing this KiCad -&gt; OpenEMS workflow, called openems-pcb. Then, I had it set up and perform some simulations to compare the two boards:</p>
+
+<div class="prompt">
+  <p>Now, I want to perform a comparison of the human layout of the pcb (this branch) with the autorouted layout (ki3p_mini_layout branch). In particular, I want to use the openems-pcb skill to simulate how much digital noise leaks into the receive circuit. The digital signals I am concerned about are: (1) SPI traffic on the display connector, (2) I2S traffic (which I expect to be at harmonics of 11.2896 MHz), (3) I2C traffic on the SDA/SCL lines, and (4) switching noise from the SMPS. Use EM simulations to compare the relative levels of these signals between the two layouts that appear at pins 13 and 14 of U5 (receive IF input) and that appear at pin 1 of J10 (transmit RF output).</p>
+
+  <p>When the results are complete, write a technical report in markdown describing the simulations and the results. Include figures in the report that demonstrate the findings</p>
+</div>
+
+<p>Claude set up some coarse simulations to make sure that the solver workflow was working, then launched a queue of simulations that took about 8 hours to run.</p>
+
+<h3 id="human-vs-machine-victory-to-the-fleshbag">Human vs Machine: Victory to the fleshbag!</h3>
+
+<p>The simulations found that my manual routing was substantially better than the autorouting for almost every digital signal line:</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/fig3_pin13_vs_frequency.png" alt="Coupling vs frequency" /></p>
+
+<p>It also analyzed the predicted coupling of the SMPS signals into the board. I’m generally very happy with this – hopefully the real coupling matches the simulation!</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Receiving point</th>
+      <th>Hand</th>
+      <th>Autorouted</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>U5 pin 13, total below 30 MHz</td>
+      <td>0.6 µV</td>
+      <td>about 16 µV</td>
+    </tr>
+    <tr>
+      <td>U5 pin 14, total below 30 MHz</td>
+      <td>0.6 µV</td>
+      <td>about 7 µV</td>
+    </tr>
+    <tr>
+      <td>RF amplifier input, 2.304 MHz</td>
+      <td>−119 dBm</td>
+      <td>−121 dBm</td>
+    </tr>
+    <tr>
+      <td>RF amplifier input, strongest harmonic from 4.6 to 30 MHz</td>
+      <td>−128 dBm</td>
+      <td>−128 dBm</td>
+    </tr>
+    <tr>
+      <td>Mixer input, 2.304 MHz</td>
+      <td>−117 dBm</td>
+      <td>−117 dBm</td>
+    </tr>
+    <tr>
+      <td>Mixer input, strongest harmonic from 4.6 to 30 MHz</td>
+      <td>−129 dBm</td>
+      <td>−125 dBm</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Here are its comments on the findings:</p>
+
+<ul>
+  <li><strong>Main source:</strong> the converters’ input current loops. The switch nodes couple at about −148 dB or lower everywhere up to 45 MHz.</li>
+  <li><strong>RF amplifier and mixer figures are upper limits.</strong> The raw signals were close to the smallest the solver can resolve.</li>
+  <li><strong>Amateur bands:</strong> no harmonic of 2.304 MHz falls inside an HF amateur band. The nearest are 6.912 MHz (below 40 m) and 13.824 MHz (below 20 m). In the 6 m band, 50.688 and 52.992 MHz do fall inside.</li>
+  <li><strong>Op-amp inputs:</strong> the 5 V current loop couples to U16 at about −132 dB (hand) and −113 dB (autorouted) at 11.3 MHz. The U21 runs did not settle, so no figures are given for it.</li>
+</ul>
+
+<p>It also analyzed why my hand layout was so much less sensitive to noise – the autorouter had excessively long traces, some of which crossed under other components.</p>
+
+<ul>
+  <li><strong>Long input traces pick up more.</strong> The autorouted board places the filter parts (R63, C113, R36 and C112) far from U5, so the traces to the pins are long.</li>
+  <li><strong>The strongest couplings match the closest lines:</strong> SCL into pin 13, and SDA into pin 14.</li>
+  <li><strong>The ADC data result has the same explanation.</strong> On the hand layout that line passes 0.97 mm from the pin 13 trace.</li>
+  <li><strong>SMPS noise</strong> is also higher on the autorouted board although U26 and U27 are over 44 mm away from the pin 13 trace on both. The likely reason is the long pin 13 trace, but this was not tested separately.</li>
+</ul>
+
+<p><img src="/assets/images/ai_for_circuit_work/fig2_u5_closeup.png" alt="Close-up at U5" /></p>
+
+<p>I had it help me figure out why my hand layout had worse coupling for the I2S ADC data line:</p>
+
+<div class="prompt">
+  <p>Add a section to the report that shows how the I2S ADC data lines couples in so I can see how to correct my layout – produce a picture that shows the field strength on the surface of the PCB to show the coupling point</p>
+</div>
+
+<p>Before running any simulations it identified the proximity of R33 (the ADC data-out line damping resistor) to C113 (anti-aliasing filter on Q input) as a likely cause:</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/suspect_source_of_ADC_coupling.png" alt="Suspect area" /></p>
+
+<p>The field strength plots supported this hypothesis.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/fig8_adc_field_maps.png" alt="Suspect area" /></p>
+
+<p>It decided on its own accord to try several alternative layouts. None of them reduced the digital signal coupling, so I changed the layout myself to separate these components, adding a bunch of ground vias to keep the fields away from the analog input.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/ADC_coupling_fixed_layout.png" alt="New layout for suspect area" /></p>
+
+<p>This layout fix substantially reduced the digital signal coupling, driving it down by about 20 to 25 dB, without worsening any of the other coupling factors.</p>
+
+<p><img src="/assets/images/ai_for_circuit_work/fig11_new_layout_fields.png" alt="Field strength after layout correction" /></p>
+
+<p><img src="/assets/images/ai_for_circuit_work/fig3_pin13_vs_frequency-post_fix.png" alt="Coupling vs frequency after layout correction" /></p>
+
+<h1 id="conclusions">Conclusions</h1>
+
+<p>In the list below, AI = Claude Code with Opus 5.6:</p>
+<ul>
+  <li>AI is very useful in the schematic design phase – its ability to set up SPICE simulations and smartly analyze circuits is like having a highly capable assistant and a mentor on call 24/7.</li>
+  <li>AI can perform the part selection and footprint validation steps quickly and accurately, saving the designer from this fairly tedious task.</li>
+  <li>AI is not yet capable of routing PCBs as well as a slightly-skilled human. My manual layout had 20 to 60 dB lower coupling of digital noise into the analog chain than the AI-routed board.</li>
+  <li>AI is helpful for PCB review, spotting mistakes that I missed.</li>
+  <li>AI makes it trivial to run electromagnetic simulations of large PCBs at HF frequencies, which is a tremendous asset when trying to get the best possible signal integrity. It helped me find and fix a component placement mistake that would have led to higher digital to analog coupling.</li>
+</ul>
+
+
+
+      </section>
+      <footer>
+        
+        <p><small>Hosted on GitHub Pages &mdash; Theme by <a href="https://twitter.com/mattgraham">mattgraham</a></small></p>
+      </footer>
+    </div>
+
+  </body>
+</html>
